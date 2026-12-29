@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PisangCek — Cek kematangan pisang</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap');
+:root{--bg:#143d2b;--card:#fffdf4;--ink:#17281c;--soft:#5d6b5c;--line:#e4e2cc;--peel:#ffd93d;--aksen:#ffd93d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,"Segoe UI",sans-serif}
+h1,h2,nav button{font-family:Fredoka,"Trebuchet MS",sans-serif}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+header{color:var(--card);padding:22px 0 4px}
+header .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+h1{margin:0;font-size:2rem;color:var(--peel)}
+header p{margin:0;opacity:.85}
+nav{display:flex;gap:4px;background:#0d2a1d;padding:5px;border-radius:99px}
+button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:12px 22px;background:var(--peel);color:var(--ink);cursor:pointer;margin:12px 8px 0 0}
+button.alt{background:transparent;border:2px solid var(--ink)}
+nav button{margin:0;padding:8px 18px;background:none;color:var(--card)}
+nav button.on{background:var(--peel);color:var(--ink)}
+button:focus-visible{outline:3px solid #ff8a3d;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border-radius:28px;padding:22px;border-top:14px solid var(--aksen);transition:border-color .4s}
+#drop{border:3px dashed #d9c35a;border-radius:20px;min-height:300px;display:grid;place-items:center;text-align:center;padding:14px;background:#fff7cc}
+#drop.over{background:var(--peel)}
+#preview{max-width:100%;max-height:320px;border-radius:16px}
+h2{margin:18px 0 6px;font-size:1.25rem}
+#kosong h2,#nama{margin-top:0}
+#nama{font-size:2.6rem;line-height:1.05;background:var(--aksen);padding:18px;border-radius:18px}
+#nama.gelap{color:#fff}
+.soft{color:var(--soft)}
+.warn{background:#ffe3c2;border-radius:12px;padding:10px 14px}
+.row{margin:10px 0}
+.row div{display:flex;justify-content:space-between}
+.track{height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%}
+.scale{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+@media(max-width:640px){.scale{grid-template-columns:1fr 1fr}}
+.stage{background:var(--card);border-radius:20px;padding:16px;border-bottom:12px solid var(--c)}
+.stage b{display:block;font-family:Fredoka,sans-serif;font-size:1.1rem}
+.stage.aktif{background:var(--peel)}
+.stage.aktif span{color:var(--ink)}
+#riwayat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#riwayat figure{margin:0;text-align:center}
+#riwayat img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}
+footer{padding:12px 20px 32px;color:var(--card);font-size:.9rem;opacity:.8}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div><h1>PisangCek</h1><p>Cek dulu, baru dikupas.</p></div>
+<nav><button data-t="cek" class="on">Cek pisang</button><button data-t="riw">Riwayat</button><button data-t="pan">Panduan</button></nav>
+</div></header>
+<main class="wrap">
+<div class="grid" data-v="cek">
+<section class="panel">
+  <div id="drop">
+    <p id="petunjuk">Tarik foto ke sini, atau pilih lewat tombol di bawah.<br><span class="soft">JPG, PNG, atau WEBP, maksimal 10 MB</span></p>
+    <img id="preview" alt="Foto pisang yang dipilih" hidden>
+  </div>
+  <button id="pilih">Pilih foto</button><button id="kamera" class="alt">Ambil dengan kamera</button>
+  <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+</section>
+<section class="panel" aria-live="polite">
+  <div id="kosong"><h2>Hasil</h2><p class="soft">Belum ada foto. Gunakan foto yang terang dengan pisang terlihat jelas.</p></div>
+  <p id="status" hidden></p>
+  <div id="hasil" hidden>
+    <h2 id="nama"></h2>
+    <p id="yakin"></p>
+    <p id="ragu" class="warn" hidden>Model kurang yakin. Coba foto lain yang lebih terang dan dekat.</p>
+    <div id="bar"></div>
+    <h2>Mengapa hasilnya begini?</h2>
+    <p id="alasan"></p>
+    <img id="peta" alt="Peta area foto yang memengaruhi prediksi" style="width:100%;max-width:320px;border-radius:8px">
+    <p id="ketpeta" class="soft"></p>
+    <h2>Warna pada foto</h2>
+    <p id="warna"></p>
+    <p class="soft">Perkiraan kasar dari piksel foto, termasuk latar berwarna. Ini informasi pendamping, bukan dasar keputusan model.</p>
+  </div>
+</section>
+</div>
+<div data-v="pan" hidden><div class="scale" id="skala"></div>
+<section class="panel"><h2>Tips foto</h2><p>Gunakan cahaya terang, latar polos, dan pastikan pisang memenuhi sebagian besar foto.</p></section></div>
+<section class="panel" data-v="riw" style="margin-top:20px" hidden><h2>Riwayat sesi ini</h2><p class="soft">Riwayat hilang saat halaman dimuat ulang.</p><div id="riwayat"></div></section>
+</main>
+<footer class="wrap soft">Hasil berasal dari model CNN dan bisa keliru. Periksa juga pisangnya secara langsung.</footer>
+<script>
+const KELAS = {
+  "mentah": ["Mentah","#5f9e3f","Masih keras. Simpan beberapa hari di suhu ruang."],
+  "setengah-matang": ["Setengah matang","#c2cf3b","Mulai manis. Cocok digoreng atau ditunggu sebentar."],
+  "matang": ["Matang","#f4c61f","Manis dan empuk. Enak dimakan langsung."],
+  "terlalu-matang": ["Terlalu matang","#6b4423","Sangat lunak. Pas untuk bolu pisang."]
+};
+const $ = id => document.getElementById(id);
+const persen = v => (v * 100).toFixed(2) + "%";
+let nomor = 0;
+
+$("skala").innerHTML = Object.entries(KELAS).map(([k,[n,c,s]]) =>
+  `<div class="stage" data-k="${k}" style="--c:${c}"><b>${n}</b><span class="soft">${s}</span></div>`).join("");
+
+function status(teks){
+  $("status").textContent = teks;
+  $("status").hidden = !teks;
+}
+
+async function cek(f){
+  if (!f) return;
+  const ini = ++nomor;
+  $("kosong").hidden = $("hasil").hidden = true;
+  document.documentElement.style.removeProperty("--aksen");
+  document.querySelectorAll(".stage").forEach(e => e.classList.remove("aktif"));
+  if (f.size > 10 * 1024 * 1024) { $("preview").hidden = true; $("petunjuk").hidden = false; return status("Ukuran foto melebihi 10 MB. Pilih foto yang lebih kecil."); }
+  $("preview").src = URL.createObjectURL(f);
+  $("preview").hidden = false; $("petunjuk").hidden = true;
+  status("Menganalisis foto…");
+  const data = new FormData(); data.append("gambar", f);
+  try {
+    const r = await fetch("/predict", {method:"POST", body:data});
+    const d = await r.json();
+    if (ini !== nomor) return;
+    if (!r.ok) return status(d.error);
+    status("");
+    $("nama").textContent = KELAS[d.label][0];
+    $("yakin").textContent = "Keyakinan model: " + persen(d.confidence);
+    $("ragu").hidden = d.confidence >= 0.6;
+    $("bar").innerHTML = Object.entries(KELAS).map(([k,[n,c]]) =>
+      `<div class="row"><div><span>${n}</span><span>${persen(d.semua[k])}</span></div><div class="track" style="display:block"><i style="width:${persen(d.semua[k])};background:${c}"></i></div></div>`).join("");
+    const urut = Object.entries(d.semua).sort((a,b) => b[1] - a[1]);
+    $("alasan").textContent = `Model memberi nilai tertinggi pada ${KELAS[urut[0][0]][0]} (${persen(urut[0][1])}). Pilihan kedua adalah ${KELAS[urut[1][0]][0]} (${persen(urut[1][1])}).` +
+      (urut[0][1] - urut[1][1] < 0.2 ? " Selisihnya tipis, jadi hasil ini belum pasti." : "");
+    $("peta").src = "data:image/png;base64," + d.peta;
+    $("ketpeta").textContent = d.turun < 0.02
+      ? "Tidak ada satu area yang menonjol pengaruhnya. Warna merah di peta ini lemah maknanya."
+      : "Makin merah areanya, makin turun keyakinan model saat area itu ditutup. Jika yang merah latar belakang, hasilnya patut diragukan.";
+    $("warna").textContent = Object.entries(d.warna).map(([k,v]) => `${k} ${Math.round(v*100)}%`).join(", ");
+    $("hasil").hidden = false;
+    document.documentElement.style.setProperty("--aksen", KELAS[d.label][1]);
+    $("nama").classList.toggle("gelap", d.label === "terlalu-matang" || d.label === "mentah");
+    const fig = document.createElement("figure"), im = new Image();
+    im.src = $("preview").src; im.alt = KELAS[d.label][0];
+    fig.append(im, `${KELAS[d.label][0]}, ${persen(d.confidence)}`);
+    $("riwayat").prepend(fig);
+    document.querySelector(`.stage[data-k="${d.label}"]`).classList.add("aktif");
+  } catch {
+    if (ini === nomor) status("Gagal memproses. Pastikan python app.py masih berjalan, lalu coba lagi.");
+  }
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-v]").forEach(v => v.hidden = v.dataset.v !== b.dataset.t);
+});
+$("pilih").onclick = () => $("file").click();
+$("kamera").onclick = () => $("cam").click();
+for (const id of ["file","cam"]) $(id).onchange = e => { cek(e.target.files[0]); e.target.value = ""; };
+addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+addEventListener("dragleave", () => $("drop").classList.remove("over"));
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); cek(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>
