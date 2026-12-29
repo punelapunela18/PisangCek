@@ -13,7 +13,7 @@ python app.py
 Buka http://127.0.0.1:5000
 
 ## Dataset
-Sumber: (isi tautan)
+Sumber:https://dataverse.telkomuniversity.ac.id/dataset.xhtml?persistentId=doi%3A10.34820%2FFK2%2FGJBZ0X&utm_source=chatgpt.com
 
 ## Anggota
 - Putri: program Colab dan integrasi web
